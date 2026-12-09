@@ -1,16 +1,21 @@
 """Model-version-aware FAISS IndexFlatIP vector indexing service with atomic persistence."""
 
+from __future__ import annotations
+
 import json
 import logging
 import os
 import tempfile
 import threading
+from typing import TYPE_CHECKING
 
-import faiss
 import numpy as np
 from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
+
+if TYPE_CHECKING:
+    import faiss
 
 from apps.core.storage import (
     read_vector_bytes,
@@ -23,6 +28,12 @@ from .embedder import validate_and_normalize_embedding
 from .models import FaceEmbedding, FaissIndexState, _safe_version_slug
 
 logger = logging.getLogger("apps.indexing")
+
+
+def _get_faiss():
+    import faiss as _faiss
+
+    return _faiss
 
 
 class FaissIndexService:
@@ -44,7 +55,7 @@ class FaissIndexService:
         return f"indexes/{safe}/mapping.json"
 
     def _create_empty_index(self) -> faiss.IndexFlatIP:
-        return faiss.IndexFlatIP(self.dimension)
+        return _get_faiss().IndexFlatIP(self.dimension)
 
     def _load_index_and_mapping(
         self, model_version: str
@@ -54,7 +65,7 @@ class FaissIndexService:
 
         if vector_file_exists(idx_key) and vector_file_exists(map_key):
             idx_path = resolve_vector_path(idx_key)
-            index = faiss.read_index(str(idx_path))
+            index = _get_faiss().read_index(str(idx_path))
             mapping_data = json.loads(read_vector_bytes(map_key).decode("utf-8"))
             embedding_ids = list(mapping_data.get("embedding_ids", []))
             if index.ntotal != len(embedding_ids):
@@ -80,7 +91,7 @@ class FaissIndexService:
         fd, tmp_idx_name = tempfile.mkstemp(dir=str(idx_target.parent), prefix=".tmp_faiss_")
         os.close(fd)
         try:
-            faiss.write_index(index, tmp_idx_name)
+            _get_faiss().write_index(index, tmp_idx_name)
             os.replace(tmp_idx_name, idx_target)
         except Exception:
             if os.path.exists(tmp_idx_name):
