@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Search Results Gallery — FaceFind AI{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-2">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Your Matched Event Photographs</h1>
+    <p class="text-muted small mb-0">
+      Search Status: <span class="badge text-bg-secondary">{{ search_req.get_status_display }}</span> &bull;
+      Matches Found: <strong>{{ total_authorized_matches }}</strong>
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'search:selfie_search' %}" class="btn btn-primary">New Search</a>
+    <a href="{% url 'search:customer_dashboard' %}" class="btn btn-outline-secondary">My Dashboard</a>
+  </div>
+</div>
+
+{% if search_req.status == 'pending' or search_req.status == 'processing' %}
+  <div id="search-polling-banner" data-status-url="{% url 'search:status' search_req.id %}" class="alert alert-info d-flex align-items-center gap-2">
+    <div class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></div>
+    <span><strong>Analyzing your selfie...</strong> Searching authorized event galleries. This page will refresh automatically.</span>
+  </div>
+{% elif search_req.status == 'failed' %}
+  <div class="alert alert-danger">
+    <strong>Search could not be completed:</strong> {{ search_req.error_message }}
+    <div class="mt-2">
+      <a href="{% url 'search:selfie_search' %}" class="btn btn-sm btn-outline-danger">Try Another Selfie</a>
+    </div>
+  </div>
+{% endif %}
+
+{% if events_summary %}
+  <div class="mb-3 d-flex flex-wrap gap-2 align-items-center">
+    <span class="small text-muted fw-semibold">Filter by Event:</span>
+    <a href="{% url 'search:results' search_req.id %}" class="btn btn-sm {% if not event_filter %}btn-dark{% else %}btn-outline-dark{% endif %}">
+      All Events ({{ total_authorized_matches }})
+    </a>
+    {% for item in events_summary %}
+      <a href="?event={{ item.event.id }}" class="btn btn-sm {% if event_filter == item.event.id|stringformat:'s' %}btn-dark{% else %}btn-outline-dark{% endif %}">
+        {{ item.event.name }} ({{ item.count }})
+      </a>
+    {% endfor %}
+  </div>
+{% endif %}
+
+{% if matches %}
+  <form method="post" action="{% url 'search:download_zip' search_req.id %}">
+    {% csrf_token %}
+    <div class="card p-3 mb-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="form-check mb-0">
+          <input class="form-check-input" type="checkbox" id="select-all-matches">
+          <label class="form-check-label small fw-semibold" for="select-all-matches">
+            Select all on this page
+          </label>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="submit" class="btn btn-sm btn-outline-primary">Download Selected (ZIP)</button>
+          <button type="submit" name="download_all" value="1" class="btn btn-sm btn-success">
+            Download All Authorized (ZIP, max {{ max_zip_photos }})
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="row g-3">
+      {% for m in matches %}
+        <div class="col-sm-6 col-md-4 col-lg-3">
+          <div class="card h-100">
+            <div class="position-relative photo-thumb-frame">
+              {% if m.photo.has_completed_thumbnail %}
+                <img src="{% url 'photos:serve_thumbnail' m.event.pk m.event_photo.pk %}" alt="{{ m.event_photo.original_filename }}" loading="lazy">
+              {% else %}
+                <img src="{% url 'photos:serve_original' m.event.pk m.event_photo.pk %}" alt="{{ m.event_photo.original_filename }}" loading="lazy">
+              {% endif %}
+              {% if m.event.allow_customer_downloads %}
+                <div class="position-absolute top-0 start-0 p-2">
+                  <input class="form-check-input match-select-checkbox" type="checkbox" name="match_ids" value="{{ m.id }}" aria-label="Select photo">
+                </div>
+              {% endif %}
+            </div>
+            <div class="card-body d-flex flex-column p-3">
+              <div class="small text-muted">{{ m.event.name }} &bull; {{ m.event.event_date }}</div>
+              <div class="fw-semibold text-truncate mb-1">{{ m.event_photo.original_filename }}</div>
+              <div class="small text-muted mb-2">
+                {{ m.confidence_label }} ({{ m.similarity_score|floatformat:2 }})
+              </div>
+              <div class="mt-auto d-flex gap-1">
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-primary flex-grow-1"
+                  data-bs-toggle="modal"
+                  data-bs-target="#photoPreviewModal"
+                  data-preview-index="{{ forloop.counter0 }}"
+                  data-original-url="{% url 'photos:serve_original' m.event.pk m.event_photo.pk %}"
+                  data-download-url="{% url 'search:download_single' search_req.id m.id %}"
+                  data-filename="{{ m.event_photo.original_filename }}"
+                  data-meta="{{ m.event.name }} ({{ m.event.event_date }}) &bull; {{ m.photo.width }}x{{ m.photo.height }} &bull; {{ m.confidence_label }}"
+                >Preview</button>
+                {% if m.event.allow_customer_downloads %}
+                  <a href="{% url 'search:download_single' search_req.id m.id %}" class="btn btn-sm btn-outline-secondary">Download</a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  </form>
+
+  {% if page_obj.has_other_pages %}
+    <nav class="mt-4" aria-label="Gallery pagination">
+      <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?event={{ event_filter|urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>
+          </li>
+        {% endif %}
+        <li class="page-item disabled">
+          <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        </li>
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?event={{ event_filter|urlencode }}&page={{ page_obj.next_page_number }}">Next</a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+{% elif search_req.status == 'completed' %}
+  <div class="card p-5 text-center">
+    <h5 class="mb-2">No matching photographs found</h5>
+    <p class="text-muted mb-3">
+      No faces in the authorized event gallery exceeded the similarity threshold for this selfie.
+      Try uploading a clearer front-facing photo with even lighting.
+    </p>
+    <div>
+      <a href="{% url 'search:selfie_search' %}" class="btn btn-primary">Try Another Selfie</a>
+    </div>
+  </div>
+{% endif %}
+
+<!-- Full-Screen Preview Modal -->
+<div class="modal fade" id="photoPreviewModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered">
+    <div class="modal-content bg-dark text-white">
+      <div class="modal-header border-secondary">
+        <div>
+          <h5 class="modal-title mb-0" id="modal-preview-title">Photo Preview</h5>
+          <div class="small text-secondary" id="modal-preview-meta"></div>
+        </div>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center overflow-auto" style="max-height: 75vh;">
+        <img id="modal-preview-img" src="" alt="Full screen preview" class="img-fluid rounded" style="transition: transform 0.15s ease;">
+      </div>
+      <div class="modal-footer border-secondary justify-content-between">
+        <div class="d-flex gap-2">
+          <button type="button" id="modal-prev-btn" class="btn btn-outline-light btn-sm">&laquo; Prev</button>
+          <button type="button" id="modal-next-btn" class="btn btn-outline-light btn-sm">Next &raquo;</button>
+          <button type="button" id="modal-zoom-out" class="btn btn-outline-secondary btn-sm">-</button>
+          <button type="button" id="modal-zoom-reset" class="btn btn-outline-secondary btn-sm">100%</button>
+          <button type="button" id="modal-zoom-in" class="btn btn-outline-secondary btn-sm">+</button>
+        </div>
+        <a id="modal-download-link" href="#" class="btn btn-primary btn-sm">Download Original</a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/gallery_preview.js' %}"></script>
+{% endblock %}

@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+
+{% block title %}{% if object %}Edit {{ object.name }}{% else %}Create Event{% endif %} — FaceFind AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card p-4">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h2 class="h4 fw-bold mb-0">{% if object %}Edit Event{% else %}Create New Event{% endif %}</h2>
+          <a href="{% if object %}{% url 'events:detail' object.pk %}{% else %}{% url 'events:list' %}{% endif %}" class="btn btn-outline-secondary btn-sm">Back</a>
+        </div>
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if form.non_field_errors %}
+            <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-md-8">
+              <label for="{{ form.name.id_for_label }}" class="form-label">Event Name</label>
+              {{ form.name }}
+              {% if form.name.errors %}<div class="text-danger small mt-1">{{ form.name.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-md-4">
+              <label for="{{ form.event_date.id_for_label }}" class="form-label">Event Date</label>
+              {{ form.event_date }}
+              {% if form.event_date.errors %}<div class="text-danger small mt-1">{{ form.event_date.errors|join:", " }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label for="{{ form.location.id_for_label }}" class="form-label">Location</label>
+              {{ form.location }}
+              {% if form.location.errors %}<div class="text-danger small mt-1">{{ form.location.errors|join:", " }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label for="{{ form.status.id_for_label }}" class="form-label">Status</label>
+              {{ form.status }}
+              {% if form.status.errors %}<div class="text-danger small mt-1">{{ form.status.errors|join:", " }}</div>{% endif %}
+            </div>
+
+            <div class="col-12">
+              <label for="{{ form.description.id_for_label }}" class="form-label">Description</label>
+              {{ form.description }}
+            </div>
+
+            <hr class="my-2">
+            <h5 class="h6 fw-bold mb-0">Authorization &amp; Biometric Privacy</h5>
+
+            <div class="col-md-6">
+              <label for="{{ form.access_mode.id_for_label }}" class="form-label">Guest Access Mode</label>
+              {{ form.access_mode }}
+            </div>
+            <div class="col-md-6" id="passcode-field-group">
+              <label for="{{ form.access_code.id_for_label }}" class="form-label">Event Passcode</label>
+              {{ form.access_code }}
+              <div class="form-text">{{ form.access_code.help_text }}</div>
+              {% if form.access_code.errors %}<div class="text-danger small mt-1">{{ form.access_code.errors|join:", " }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <div class="form-check mt-2">
+                {{ form.allow_customer_search }}
+                <label class="form-check-label" for="{{ form.allow_customer_search.id_for_label }}">
+                  Allow customers to search this event with a selfie
+                </label>
+              </div>
+            </div>
+            <div class="col-md-6">
+              <div class="form-check mt-2">
+                {{ form.allow_customer_downloads }}
+                <label class="form-check-label" for="{{ form.allow_customer_downloads.id_for_label }}">
+                  Allow authorized customers to download matched photos
+                </label>
+              </div>
+            </div>
+
+            <div class="col-12">
+              <div class="form-check">
+                {{ form.require_biometric_consent }}
+                <label class="form-check-label" for="{{ form.require_biometric_consent.id_for_label }}">
+                  Require explicit biometric consent before selfie facial search
+                </label>
+              </div>
+              {% if form.require_biometric_consent.errors %}
+                <div class="text-danger small mt-1">{{ form.require_biometric_consent.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-12">
+              <label for="{{ form.consent_notice.id_for_label }}" class="form-label">Biometric Consent Notice</label>
+              {{ form.consent_notice }}
+            </div>
+          </div>
+
+          <div class="mt-4 d-flex gap-2">
+            <button type="submit" class="btn btn-primary">{% if object %}Save Changes{% else %}Create Event{% endif %}</button>
+            <a href="{% url 'events:list' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

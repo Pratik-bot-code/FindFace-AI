@@ -1,0 +1,308 @@
+:root {
+  --ff-navy-primary: #101B35;
+  --ff-navy-secondary: #1D2D4D;
+  --ff-cyan-primary: #18A9B9;
+  --ff-cyan-light: #67D8E8;
+  --ff-bg: #F4F7FB;
+  --ff-card: #FFFFFF;
+  --ff-text-primary: #17243B;
+  --ff-text-secondary: #64748B;
+  --ff-border: #E2E8F0;
+}
+
+html,
+body {
+  overflow-x: hidden;
+}
+
+body {
+  background-color: var(--ff-bg);
+  color: var(--ff-text-primary);
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+/* Reusable Animated Background Component */
+.ff-animated-bg {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+  background:
+    radial-gradient(circle at 12% 18%, rgba(24, 169, 185, 0.07) 0%, transparent 42%),
+    radial-gradient(circle at 86% 82%, rgba(103, 216, 232, 0.08) 0%, transparent 45%),
+    var(--ff-bg);
+}
+
+.ff-animated-bg canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.ff-orb {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  filter: blur(42px);
+  opacity: 0.45;
+  animation: ffFloatOrb 22s ease-in-out infinite alternate;
+}
+
+.ff-orb-1 {
+  width: 340px;
+  height: 340px;
+  top: -80px;
+  right: 8%;
+  background: rgba(103, 216, 232, 0.22);
+}
+
+.ff-orb-2 {
+  width: 280px;
+  height: 280px;
+  bottom: -60px;
+  left: 6%;
+  background: rgba(24, 169, 185, 0.16);
+  animation-delay: -9s;
+}
+
+@keyframes ffFloatOrb {
+  0% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  100% {
+    transform: translate3d(28px, -22px, 0) scale(1.06);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-orb {
+    animation: none !important;
+  }
+}
+
+.ff-app-shell {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+/* Top Navigation */
+.ff-navbar {
+  background-color: var(--ff-navy-primary);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.navbar-brand {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: #ffffff;
+}
+
+.ff-brand-tagline {
+  font-size: 0.72rem;
+  color: var(--ff-cyan-light);
+  font-weight: 500;
+}
+
+/* Admin Sidebar + Main Shell */
+.ff-admin-layout {
+  display: flex;
+  flex: 1 0 auto;
+}
+
+.ff-sidebar {
+  width: 256px;
+  flex-shrink: 0;
+  background-color: var(--ff-navy-primary);
+  color: #cbd5e1;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ff-sidebar .ff-nav-link {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.625rem 0.9rem;
+  border-radius: 0.6rem;
+  color: #cbd5e1;
+  text-decoration: none;
+  font-size: 0.92rem;
+  font-weight: 500;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ff-sidebar .ff-nav-link:hover,
+.ff-sidebar .ff-nav-link.active {
+  background-color: var(--ff-navy-secondary);
+  color: #ffffff;
+}
+
+.ff-sidebar .ff-nav-link.active {
+  border-left: 3px solid var(--ff-cyan-primary);
+}
+
+.ff-main-content {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+main {
+  flex: 1 0 auto;
+}
+
+/* Cards, Buttons, Surfaces */
+.card {
+  background-color: var(--ff-card);
+  border: 1px solid var(--ff-border);
+  border-radius: 0.9rem;
+  box-shadow: 0 4px 18px rgba(16, 27, 53, 0.04);
+}
+
+.card-hover {
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.card-hover:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(16, 27, 53, 0.08);
+}
+
+.btn-primary {
+  background-color: var(--ff-cyan-primary);
+  border-color: var(--ff-cyan-primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-primary:hover,
+.btn-primary:focus {
+  background-color: #1493a1;
+  border-color: #1493a1;
+  color: #ffffff;
+}
+
+.btn-navy {
+  background-color: var(--ff-navy-primary);
+  border-color: var(--ff-navy-primary);
+  color: #ffffff;
+  font-weight: 600;
+}
+
+.btn-navy:hover,
+.btn-navy:focus {
+  background-color: var(--ff-navy-secondary);
+  border-color: var(--ff-navy-secondary);
+  color: #ffffff;
+}
+
+.btn-outline-primary {
+  color: var(--ff-navy-secondary);
+  border-color: var(--ff-cyan-primary);
+}
+
+.btn-outline-primary:hover {
+  background-color: var(--ff-cyan-primary);
+  border-color: var(--ff-cyan-primary);
+  color: #ffffff;
+}
+
+.text-secondary-muted {
+  color: var(--ff-text-secondary);
+}
+
+.stat-card .stat-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: var(--ff-navy-primary);
+}
+
+.hero-banner {
+  background: linear-gradient(135deg, var(--ff-navy-primary) 0%, var(--ff-navy-secondary) 100%);
+  color: #ffffff;
+  border-radius: 1.15rem;
+  border: 1px solid rgba(103, 216, 232, 0.22);
+  box-shadow: 0 16px 40px rgba(16, 27, 53, 0.14);
+}
+
+.ff-event-cover-banner {
+  background: linear-gradient(135deg, var(--ff-navy-primary) 0%, var(--ff-navy-secondary) 100%);
+  color: #ffffff;
+  border-top-left-radius: 0.9rem;
+  border-top-right-radius: 0.9rem;
+  border-bottom: 3px solid var(--ff-cyan-primary);
+}
+
+.ff-step-badge {
+  width: 40px;
+  height: 40px;
+  border-radius: 0.75rem;
+  background: rgba(24, 169, 185, 0.14);
+  color: var(--ff-cyan-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.ff-share-box {
+  background-color: #f8fafc;
+  border: 1px solid var(--ff-border);
+  border-radius: 0.75rem;
+}
+
+.ff-share-anchor {
+  color: var(--ff-navy-secondary);
+  font-weight: 600;
+  word-break: break-all;
+  text-decoration: underline;
+  text-decoration-color: var(--ff-cyan-primary);
+}
+
+.ff-share-anchor:hover {
+  color: var(--ff-cyan-primary);
+}
+
+.dropzone-area {
+  border: 2px dashed #94a3b8;
+  border-radius: 0.85rem;
+  background-color: #f8fafc;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+  cursor: pointer;
+}
+
+.dropzone-area.drag-over {
+  border-color: var(--ff-cyan-primary);
+  background-color: rgba(24, 169, 185, 0.08);
+}
+
+.photo-thumb-frame {
+  height: 210px;
+  background-color: #f1f5f9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  border-top-left-radius: 0.9rem;
+  border-top-right-radius: 0.9rem;
+}
+
+.photo-thumb-frame img {
+  max-height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.ff-footer {
+  background-color: var(--ff-card);
+  border-top: 1px solid var(--ff-border);
+  color: var(--ff-text-secondary);
+}

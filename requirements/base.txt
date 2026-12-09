@@ -1,0 +1,17 @@
+# Core Django & Database
+Django>=5.1,<6.0
+psycopg[binary]>=3.2,<4.0
+python-dotenv>=1.0,<2.0
+Pillow>=11.0,<12.0
+
+# Background Tasks & Caching (configured for Phase 2+)
+celery>=5.4,<6.0
+redis>=5.2,<6.0
+
+# Production WSGI/ASGI & Static Files
+gunicorn>=23.0,<24.0
+whitenoise>=6.8,<7.0
+
+# Cloud Object Storage (optional/future production backend)
+django-storages>=1.14,<2.0
+boto3>=1.35,<2.0

@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+
+{% block title %}FaceFind AI — Find every moment. Just upload your face.{% endblock %}
+
+{% block content %}
+<section class="hero-banner p-4 p-md-5 mb-5">
+  <div class="row align-items-center g-4">
+    <div class="col-lg-8">
+      <span class="badge rounded-pill px-3 py-2 mb-3" style="background: rgba(24, 169, 185, 0.22); color: #67D8E8;">
+        Privacy-First AI Event Photo Discovery
+      </span>
+      <h1 class="display-5 fw-bold mb-3">Find every moment. Just upload your face.</h1>
+      <p class="lead mb-4" style="color: #cbd5e1;">
+        FaceFind AI helps attendees locate their photographs across 50,000&ndash;100,000+ event images in seconds
+        using private galleries, explicit biometric consent, and ArcFace + FAISS similarity search.
+      </p>
+      <div class="d-flex flex-wrap gap-2">
+        <a href="{% url 'search:selfie_search' %}" class="btn btn-primary btn-lg px-4">Find My Photos</a>
+        <a href="{% url 'accounts:login' %}" class="btn btn-outline-light btn-lg px-4">Admin Login</a>
+        <a href="{% url 'accounts:customer_login' %}" class="btn btn-outline-info btn-lg px-4">Customer Sign In</a>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="p-4 rounded-4" style="background: rgba(255,255,255,0.06); border: 1px solid rgba(103, 216, 232, 0.2);">
+        <div class="small text-uppercase fw-semibold mb-2" style="color: #67D8E8;">Built For Privacy &amp; Scale</div>
+        <ul class="list-unstyled small mb-0 d-flex flex-column gap-2 text-light">
+          <li>&bull; Zero public original photo URLs</li>
+          <li>&bull; Ephemeral selfie processing &amp; auto-deletion</li>
+          <li>&bull; Passcode or invite-token event gates</li>
+          <li>&bull; Instant individual &amp; ZIP downloads</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mb-5">
+  <div class="text-center mb-4">
+    <h2 class="h3 fw-bold">How It Works</h2>
+    <p class="text-secondary-muted mb-0">Three simple steps from event link to your personal gallery.</p>
+  </div>
+  <div class="row g-4">
+    <div class="col-md-4">
+      <div class="card card-hover h-100 p-4">
+        <div class="ff-step-badge mb-3">1</div>
+        <h5 class="fw-bold">Open &amp; Unlock Event</h5>
+        <p class="text-secondary-muted small mb-0">
+          Open the event link shared by your organizer and verify access with the event passcode or invite token.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card card-hover h-100 p-4">
+        <div class="ff-step-badge mb-3">2</div>
+        <h5 class="fw-bold">Upload or Capture a Selfie</h5>
+        <p class="text-secondary-muted small mb-0">
+          Review the biometric consent notice, upload a clear selfie or snap one with your camera, and search in seconds.
+        </p>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="card card-hover h-100 p-4">
+        <div class="ff-step-badge mb-3">3</div>
+        <h5 class="fw-bold">Preview &amp; Download</h5>
+        <p class="text-secondary-muted small mb-0">
+          Browse matched photos in a clean gallery, inspect full-screen previews, and download singles or a ZIP bundle.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="mb-5">
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="card h-100 p-4">
+        <h3 class="h5 fw-bold mb-2">Production AI Pipeline</h3>
+        <p class="text-secondary-muted small mb-0">
+          Built with InsightFace SCRFD face detection, landmark-aligned 512-D ArcFace embeddings,
+          FAISS inner-product vector indexing, and Celery + Redis background workers for 100k+ photo galleries.
+        </p>
+      </div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card h-100 p-4">
+        <h3 class="h5 fw-bold mb-2">Biometric Privacy &amp; Security</h3>
+        <p class="text-secondary-muted small mb-0">
+          Every search requires explicit user consent. Selfies are never used for model training and are deleted
+          immediately after matching. Private photographs are served strictly through authorized Django endpoints.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

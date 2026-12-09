@@ -1,0 +1,177 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event.name }} — Event Management — FaceFind AI{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-2">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <h1 class="h3 fw-bold mb-0">{{ event.name }}</h1>
+      <span class="badge {% if event.status == 'active' %}text-bg-success{% elif event.status == 'draft' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">
+        {{ event.get_status_display }}
+      </span>
+    </div>
+    <p class="text-secondary-muted small mb-0">
+      {{ event.event_date }}{% if event.location %} &bull; {{ event.location }}{% endif %} &bull;
+      Slug: <code>{{ event.slug }}</code>
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{% url 'photos:event_dashboard' event.pk %}" class="btn btn-primary">Photos &amp; Face Detection</a>
+    <a href="{% url 'events:edit' event.pk %}" class="btn btn-outline-primary">Edit Event</a>
+    <form method="post" action="{% url 'events:toggle_status' event.pk %}" class="d-inline">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-secondary">
+        {% if event.status == 'archived' %}Reactivate{% else %}Archive{% endif %}
+      </button>
+    </form>
+    <a href="{% url 'events:list' %}" class="btn btn-light border">All Events</a>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-7">
+    <!-- Event Sharing Section -->
+    <div class="card p-3 mb-4">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-2">
+          <h5 class="card-title fw-bold mb-0">Event Sharing &amp; Guest Access</h5>
+          <span class="badge text-bg-light border text-dark">{{ event.get_access_mode_display }}</span>
+        </div>
+
+        {% if event.status != 'active' %}
+          <div class="alert alert-warning small mb-3">
+            This event is currently <strong>{{ event.get_status_display }}</strong>. Set status to <strong>Active</strong> in Edit Event so guests can open the link.
+          </div>
+        {% endif %}
+
+        {% if is_local_share_url %}
+          <div class="alert alert-info small mb-3">
+            Currently using local address (<code>localhost</code>/<code>127.0.0.1</code>). Set <code>PUBLIC_BASE_URL</code> in <code>.env</code> to your HTTPS domain before sharing externally.
+          </div>
+        {% endif %}
+
+        <div class="ff-share-box p-3 mb-3">
+          <div class="small text-secondary-muted mb-1">Clickable Event Gallery Link (paste-ready for WhatsApp &amp; Email)</div>
+          <div class="mb-2">
+            <a href="{{ event_url }}" target="_blank" rel="noopener noreferrer" class="ff-share-anchor">
+              {{ event_url }}
+            </a>
+          </div>
+          <div class="input-group input-group-sm mb-3">
+            <input id="guest-entry-url" type="text" class="form-control" value="{{ event_url }}" readonly aria-label="Event sharing URL">
+            <button type="button" class="btn btn-primary" data-copy-target="#guest-entry-url" data-copy-label="Event Link">Copy Link</button>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2">
+            <a href="{{ event_url }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-navy">
+              Open Event
+            </a>
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-primary"
+              data-share-url="{{ event_url }}"
+              data-share-title="{{ event.name }}"
+            >Share Event</button>
+            {% if event.access_mode == 'passcode' and has_passcode %}
+              {% if configured_passcode %}
+                <button
+                  type="button"
+                  class="btn btn-sm btn-outline-secondary"
+                  data-copy-value="{{ configured_passcode }}"
+                  data-copy-label="Event Passcode"
+                >Copy Passcode</button>
+              {% else %}
+                <a href="{% url 'events:edit' event.pk %}" class="btn btn-sm btn-outline-secondary" title="Passcodes are stored hashed; set a new passcode to copy it here">
+                  Set / Copy Passcode
+                </a>
+              {% endif %}
+            {% endif %}
+          </div>
+        </div>
+
+        {% if event.access_mode == 'invite_only' %}
+          <form method="post" action="{% url 'events:rotate_token' event.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn btn-outline-danger btn-sm">Rotate Invite Token</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card p-3 mb-4">
+      <div class="card-body">
+        <h5 class="card-title fw-bold">Indexing &amp; Matching Statistics</h5>
+        <div class="progress mb-3" style="height: 20px;">
+          <div class="progress-bar" style="width: {{ event.indexing_progress_percent }}%; background-color: var(--ff-cyan-primary);" role="progressbar" aria-valuenow="{{ event.indexing_progress_percent }}" aria-valuemin="0" aria-valuemax="100">
+            {{ event.indexing_progress_percent }}%
+          </div>
+        </div>
+        <div class="row text-center g-2 small">
+          <div class="col-6 col-md-3">
+            <div class="p-2 bg-light rounded">
+              <div class="text-secondary-muted">Total Photos</div>
+              <strong>{{ event.total_photos }}</strong>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="p-2 bg-light rounded">
+              <div class="text-secondary-muted">Processed</div>
+              <strong>{{ event.processed_photos }}</strong>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="p-2 bg-light rounded">
+              <div class="text-secondary-muted">Detected Faces</div>
+              <strong>{{ event.total_faces }}</strong>
+            </div>
+          </div>
+          <div class="col-6 col-md-3">
+            <div class="p-2 bg-light rounded">
+              <div class="text-secondary-muted">Search Matches</div>
+              <strong>{{ event_matches_count }}</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="card p-3 mb-4">
+      <div class="card-body">
+        <h5 class="card-title fw-bold">Permissions &amp; Isolation</h5>
+        <p class="text-secondary-muted small">{{ event.description|default:"No description provided." }}</p>
+        <dl class="row mb-0 small">
+          <dt class="col-sm-5">Organizer</dt>
+          <dd class="col-sm-7">{{ event.owner.username }}</dd>
+          <dt class="col-sm-5">Customer Search</dt>
+          <dd class="col-sm-7">{% if event.allow_customer_search %}Enabled{% else %}Disabled{% endif %}</dd>
+          <dt class="col-sm-5">Customer Downloads</dt>
+          <dd class="col-sm-7">{% if event.allow_customer_downloads %}Enabled{% else %}Disabled{% endif %}</dd>
+          <dt class="col-sm-5">Biometric Consent</dt>
+          <dd class="col-sm-7">{% if event.require_biometric_consent %}Required{% else %}Disabled{% endif %}</dd>
+        </dl>
+      </div>
+    </div>
+
+    <div class="card p-3">
+      <div class="card-body">
+        <h5 class="card-title fw-bold">Recent Upload Activity</h5>
+        {% if recent_batches %}
+          <ul class="list-group list-group-flush small">
+            {% for b in recent_batches %}
+              <li class="list-group-item d-flex justify-content-between px-0">
+                <span>{{ b.get_source_type_display }} ({{ b.processed_files }}/{{ b.total_files }})</span>
+                <span class="badge text-bg-secondary">{{ b.get_status_display }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-secondary-muted small mb-0">No upload batches yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

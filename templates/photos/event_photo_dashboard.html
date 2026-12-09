@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Photos — {{ event.name }} — FaceFind AI{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-2">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ event.name }} &mdash; Photo Manager</h1>
+    <p class="text-muted small mb-0">
+      Private storage only &bull; SHA-256 deduplicated &bull; Async 300x300 thumbnails
+    </p>
+  </div>
+  <div class="d-flex gap-2">
+    <a href="{% url 'events:detail' event.pk %}" class="btn btn-outline-secondary">Back to Event</a>
+    <a href="{% url 'photos:global_dashboard' %}" class="btn btn-light border">Global Overview</a>
+  </div>
+</div>
+
+<!-- Metrics Row -->
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Event Photos</div>
+      <div class="stat-value">{{ stats.total_photographs }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Unique Originals</div>
+      <div class="stat-value text-primary">{{ stats.unique_photographs }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Duplicates</div>
+      <div class="stat-value text-info">{{ stats.duplicates_detected }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Processed OK</div>
+      <div class="stat-value text-success">{{ stats.processed_success }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Pending</div>
+      <div class="stat-value text-warning">{{ stats.pending_files }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Failed</div>
+      <div class="stat-value text-danger">{{ stats.failed_files }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Upload Card -->
+<div class="card p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+    <h5 class="card-title mb-0">Bulk Photo Upload</h5>
+    <span class="small text-muted">
+      Allowed: JPG, JPEG, PNG, WEBP (max {{ max_photo_mb }} MB/photo) or ZIP (max {{ max_zip_mb }} MB)
+    </span>
+  </div>
+
+  <form id="bulk-upload-form" method="post" action="{% url 'photos:upload' event.pk %}" enctype="multipart/form-data">
+    {% csrf_token %}
+    <div id="photo-dropzone" class="dropzone-area p-4 text-center mb-3">
+      <p class="fw-semibold mb-1">Drag &amp; drop photographs or a ZIP archive here, or click to select files</p>
+      <p id="selected-files-summary" class="small text-muted mb-0">No files selected yet.</p>
+    </div>
+
+    <div class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label for="{{ form.files.id_for_label }}" class="form-label small fw-semibold">Multiple Image Files</label>
+        {{ form.files }}
+      </div>
+      <div class="col-md-5">
+        <label for="{{ form.zip_file.id_for_label }}" class="form-label small fw-semibold">Or Upload ZIP Archive</label>
+        {{ form.zip_file }}
+      </div>
+      <div class="col-md-2 d-grid">
+        <button id="upload-submit-btn" type="submit" class="btn btn-primary">Start Upload</button>
+      </div>
+    </div>
+
+    <div id="upload-progress-box" class="mt-3 d-none">
+      <div class="small text-muted mb-1">File Transfer Progress</div>
+      <div class="progress mb-2" style="height: 18px;">
+        <div id="upload-progress-bar" class="progress-bar" role="progressbar" style="width: 0%;">0%</div>
+      </div>
+      <div class="small text-muted mb-1">Background Processing &amp; Deduplication Progress</div>
+      <div class="progress mb-2" style="height: 18px;">
+        <div id="processing-progress-bar" class="progress-bar bg-success" role="progressbar" style="width: 0%;">0%</div>
+      </div>
+      <div id="batch-live-status" class="small fw-semibold text-secondary"></div>
+    </div>
+    <div id="upload-feedback" class="d-none"></div>
+  </form>
+</div>
+
+<!-- Thumbnail & Batch Status Row -->
+<div class="row g-4 mb-4">
+  <div class="col-lg-8">
+    <div class="card p-3 h-100">
+      <div class="card-body">
+        <h5 class="card-title">Recent Upload Batches</h5>
+        {% if recent_batches %}
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>When</th>
+                  <th>Source</th>
+                  <th>Status</th>
+                  <th>Processed</th>
+                  <th>Unique</th>
+                  <th>Dupes</th>
+                  <th>Failed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for batch in recent_batches %}
+                  <tr>
+                    <td class="small">{{ batch.created_at|date:"Y-m-d H:i" }}</td>
+                    <td>{{ batch.get_source_type_display }}</td>
+                    <td><span class="badge text-bg-secondary">{{ batch.get_status_display }}</span></td>
+                    <td>{{ batch.processed_files }}/{{ batch.total_files }}</td>
+                    <td>{{ batch.unique_photos_added }}</td>
+                    <td>{{ batch.duplicate_files_count }}</td>
+                    <td class="{% if batch.failed_files_count %}text-danger fw-bold{% endif %}">{{ batch.failed_files_count }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No uploads for this event yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-4">
+    <div class="card p-3 h-100">
+      <div class="card-body">
+        <h5 class="card-title">Thumbnail Status</h5>
+        <ul class="list-group list-group-flush small mb-3">
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>Ready (300x300 WebP)</span>
+            <span class="badge text-bg-success">{{ stats.thumb_completed }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>Pending / Generating</span>
+            <span class="badge text-bg-warning">{{ stats.thumb_pending }}</span>
+          </li>
+          <li class="list-group-item d-flex justify-content-between px-0">
+            <span>Failed</span>
+            <span class="badge text-bg-danger">{{ stats.thumb_failed }}</span>
+          </li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Phase 3: AI Face Detection Statistics -->
+<div class="card p-3 mb-4">
+  <div class="card-body">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+      <div>
+        <h5 class="card-title mb-0">AI Face Detection (InsightFace SCRFD)</h5>
+        <p class="small text-muted mb-0">Bounding boxes &amp; confidence metrics stored per unique photograph.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2">
+        <form method="post" action="{% url 'detection:trigger_event' event.pk %}">
+          {% csrf_token %}
+          <input type="hidden" name="mode" value="pending">
+          <button type="submit" class="btn btn-sm btn-primary">Detect Pending Faces</button>
+        </form>
+        {% if stats.det_failed > 0 %}
+          <form method="post" action="{% url 'detection:trigger_event' event.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="mode" value="retry_failed">
+            <button type="submit" class="btn btn-sm btn-outline-warning">Retry Failed ({{ stats.det_failed }})</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="row g-2 text-center">
+      <div class="col-6 col-md-2">
+        <div class="p-2 bg-light rounded">
+          <div class="small text-muted">Photos Processed</div>
+          <strong>{{ stats.det_processed }}</strong>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="p-2 bg-light rounded">
+          <div class="small text-muted">Faces Detected</div>
+          <strong class="text-primary">{{ stats.det_total_faces }}</strong>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="p-2 bg-light rounded">
+          <div class="small text-muted">With Faces</div>
+          <strong class="text-success">{{ stats.det_with_faces }}</strong>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="p-2 bg-light rounded">
+          <div class="small text-muted">No Faces</div>
+          <strong>{{ stats.det_no_faces }}</strong>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="p-2 bg-light rounded">
+          <div class="small text-muted">Pending</div>
+          <strong class="text-warning">{{ stats.det_pending }}</strong>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="p-2 bg-light rounded">
+          <div class="small text-muted">Failed</div>
+          <strong class="text-danger">{{ stats.det_failed }}</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% if failed_items %}
+  <div class="card border-danger-subtle p-3 mb-4">
+    <div class="card-body">
+      <h5 class="card-title text-danger">Failed Upload Items</h5>
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Filename</th>
+              <th>Error</th>
+              <th>Retries</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in failed_items %}
+              <tr>
+                <td>{{ item.original_filename }}</td>
+                <td class="small text-danger">{{ item.error_message }}</td>
+                <td>{{ item.retry_count }}</td>
+                <td class="text-end">
+                  {% if item.staging_key %}
+                    <form method="post" action="{% url 'photos:retry_item' event.pk item.pk %}">
+                      {% csrf_token %}
+                      <button type="submit" class="btn btn-sm btn-outline-warning">Retry</button>
+                    </form>
+                  {% endif %}
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+{% endif %}
+
+<!-- Gallery Search & Filter -->
+<div class="card p-3 mb-4">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-6">
+      <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Search by filename or SHA-256 hash...">
+    </div>
+    <div class="col-md-4">
+      <select name="thumb_status" class="form-select">
+        <option value="">All Thumbnail Statuses</option>
+        {% for val, label in thumb_status_choices %}
+          <option value="{{ val }}" {% if thumb_status == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-outline-primary">Filter</button>
+    </div>
+  </form>
+</div>
+
+<!-- Photo Preview Gallery -->
+{% if event_photos %}
+  <div class="row g-3">
+    {% for ep in event_photos %}
+      <div class="col-sm-6 col-md-4 col-lg-3">
+        <div class="card h-100">
+          <div class="photo-thumb-frame">
+            {% if ep.photo.has_completed_thumbnail %}
+              <img src="{% url 'photos:serve_thumbnail' event.pk ep.pk %}" alt="{{ ep.original_filename }}" loading="lazy">
+            {% else %}
+              <span class="small text-muted">Thumbnail pending...</span>
+            {% endif %}
+          </div>
+          <div class="card-body d-flex flex-column p-3">
+            <div class="fw-semibold text-truncate mb-1" title="{{ ep.original_filename }}">{{ ep.original_filename }}</div>
+            <div class="small text-muted mb-2">
+              {{ ep.photo.width }}x{{ ep.photo.height }} &bull; {{ ep.photo.image_format }}<br>
+              Faces: <strong>{{ ep.photo.face_count }}</strong> ({{ ep.photo.get_face_detection_status_display }})<br>
+              SHA: <code>{{ ep.photo.sha256|slice:":12" }}</code>
+              {% if ep.reference_count > 1 %}
+                <span class="badge text-bg-info ms-1" title="Deduplicated across multiple events">Shared ({{ ep.reference_count }})</span>
+              {% endif %}
+            </div>
+            <div class="mt-auto d-flex flex-wrap gap-1">
+              <a href="{% url 'detection:photo_detail' event.pk ep.pk %}" class="btn btn-sm btn-outline-primary flex-grow-1">Faces</a>
+              <a href="{% url 'photos:serve_original' event.pk ep.pk %}?download=1" class="btn btn-sm btn-outline-secondary">Download</a>
+              <form method="post" action="{% url 'photos:regenerate_thumbnail' event.pk ep.pk %}" class="d-inline">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-dark" title="Regenerate thumbnail">Regen</button>
+              </form>
+              <form method="post" action="{% url 'photos:delete_event_photo' event.pk ep.pk %}" class="d-inline" onsubmit="return confirm('Remove this photo from the event?{% if ep.reference_count > 1 %} Original file will be kept because it is linked to {{ ep.reference_count }} events.{% endif %}');">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if page_obj.has_other_pages %}
+    <nav class="mt-4" aria-label="Photo pagination">
+      <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?q={{ query|urlencode }}&thumb_status={{ thumb_status|urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>
+          </li>
+        {% endif %}
+        <li class="page-item disabled">
+          <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        </li>
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?q={{ query|urlencode }}&thumb_status={{ thumb_status|urlencode }}&page={{ page_obj.next_page_number }}">Next</a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="card p-5 text-center">
+    <h5 class="mb-2">No photographs in this event yet</h5>
+    <p class="text-muted mb-0">Use the bulk uploader above to add JPG, PNG, WEBP images or a ZIP archive.</p>
+  </div>
+{% endif %}
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/photo_upload.js' %}"></script>
+{% endblock %}

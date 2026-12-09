@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}My Photo Gallery — FaceFind AI{% endblock %}
+
+{% block content %}
+<div class="hero-banner p-4 mb-4">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <div>
+      <h1 class="h3 fw-bold mb-1">
+        Welcome{% if user.is_authenticated %}, {{ user.get_short_name|default:user.username }}{% endif %}
+      </h1>
+      <p class="mb-0 text-light-emphasis small">
+        Search authorized event galleries with a selfie and download your photographs securely.
+      </p>
+    </div>
+    <a href="{% url 'search:selfie_search' %}" class="btn btn-light fw-semibold">New Face Search</a>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-4">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Authorized Events</div>
+      <div class="stat-value">{{ authorized_events|length }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Total Matched Photographs</div>
+      <div class="stat-value text-primary">{{ total_matches }}</div>
+    </div>
+  </div>
+  <div class="col-md-4">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Events With Matches</div>
+      <div class="stat-value text-success">{{ matched_event_count }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card p-3 h-100">
+      <div class="card-body">
+        <h5 class="card-title">Authorized Event Galleries</h5>
+        {% if authorized_events %}
+          <ul class="list-group list-group-flush">
+            {% for ev in authorized_events %}
+              <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                <div>
+                  <div class="fw-semibold">{{ ev.name }}</div>
+                  <div class="small text-muted">{{ ev.event_date }}</div>
+                </div>
+                <a href="{% url 'search:selfie_search_event' ev.slug %}" class="btn btn-sm btn-outline-primary">Search</a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted small mb-0">
+            No unlocked event galleries yet. Open an event invite link or enter an event passcode to begin.
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card p-3 h-100">
+      <div class="card-body">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="card-title mb-0">Recent Face Searches</h5>
+          {% if user.is_authenticated %}
+            <a href="{% url 'accounts:customer_delete_data' %}" class="btn btn-sm btn-outline-danger">Delete Search Data</a>
+          {% endif %}
+        </div>
+        {% if recent_searches %}
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Status</th>
+                  <th>Matches</th>
+                  <th></th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for s in recent_searches %}
+                  <tr>
+                    <td class="small">{{ s.created_at|date:"Y-m-d H:i" }}</td>
+                    <td><span class="badge text-bg-secondary">{{ s.get_status_display }}</span></td>
+                    <td>{{ s.result_count }}</td>
+                    <td class="text-end">
+                      <a href="{% url 'search:results' s.id %}" class="btn btn-sm btn-outline-primary">View Gallery</a>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">You have not run any face searches yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

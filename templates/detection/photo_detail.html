@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+
+{% block title %}{{ event_photo.original_filename }} — Face Detection — FaceFind AI{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-2">
+  <div>
+    <h1 class="h3 fw-bold mb-1">{{ event_photo.original_filename }}</h1>
+    <p class="text-muted small mb-0">
+      Event: <strong>{{ event.name }}</strong> &bull;
+      Dimensions: {{ photo.oriented_width|default:photo.width }}x{{ photo.oriented_height|default:photo.height }} &bull;
+      Status: <span class="badge text-bg-secondary">{{ photo.get_face_detection_status_display }}</span>
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <form method="post" action="{% url 'detection:retry_photo' event.pk event_photo.pk %}">
+      {% csrf_token %}
+      <input type="hidden" name="force" value="1">
+      <button type="submit" class="btn btn-primary">Re-run Face Detection</button>
+    </form>
+    <a href="{% url 'photos:event_dashboard' event.pk %}" class="btn btn-outline-secondary">Back to Photos</a>
+  </div>
+</div>
+
+{% if photo.detection_error %}
+  <div class="alert alert-danger">
+    <strong>Detection Error:</strong> {{ photo.detection_error }}
+  </div>
+{% endif %}
+
+<div class="row g-4 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Detection Status</div>
+      <div class="fw-bold fs-5">{{ photo.get_face_detection_status_display }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Faces Detected</div>
+      <div class="stat-value text-primary">{{ photo.face_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Processing Time</div>
+      <div class="stat-value">{{ photo.detection_duration_ms|default:"0" }}<span class="fs-6 text-muted"> ms</span></div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">SHA-256</div>
+      <div class="small fw-semibold"><code>{{ photo.sha256|slice:":16" }}...</code></div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card p-3 h-100">
+      <h5 class="card-title">Annotated Detection Preview</h5>
+      <p class="small text-muted">Rendered dynamically in memory; original photograph remains unmodified.</p>
+      <div class="text-center bg-light rounded p-2">
+        <img src="{% url 'detection:serve_annotated' event.pk event_photo.pk %}" alt="Annotated face preview" class="img-fluid rounded">
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card p-3 h-100">
+      <h5 class="card-title">Private Original Photograph</h5>
+      <p class="small text-muted">Served strictly via authenticated private endpoint.</p>
+      <div class="text-center bg-light rounded p-2 mb-3">
+        <img src="{% url 'photos:serve_original' event.pk event_photo.pk %}" alt="{{ event_photo.original_filename }}" class="img-fluid rounded">
+      </div>
+      <a href="{% url 'photos:serve_original' event.pk event_photo.pk %}?download=1" class="btn btn-sm btn-outline-secondary">Download Original</a>
+    </div>
+  </div>
+</div>
+
+<div class="card p-3">
+  <div class="card-body">
+    <h5 class="card-title">Detected Faces ({{ faces|length }})</h5>
+    {% if faces %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Face #</th>
+              <th>Bounding Box (x1, y1, x2, y2)</th>
+              <th>Size (W &times; H)</th>
+              <th>Confidence</th>
+              <th>Quality Score</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for face in faces %}
+              <tr>
+                <td><strong>#{{ face.face_number }}</strong></td>
+                <td><code>({{ face.x1 }}, {{ face.y1 }}, {{ face.x2 }}, {{ face.y2 }})</code></td>
+                <td>{{ face.face_width }} &times; {{ face.face_height }} px</td>
+                <td>{{ face.confidence|floatformat:3 }}</td>
+                <td>{{ face.quality_score|default:"-" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-muted small mb-0">No faces detected in this photograph.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

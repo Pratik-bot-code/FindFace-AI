@@ -1,0 +1,127 @@
+{% extends "base.html" %}
+
+{% block title %}AI Embeddings &amp; FAISS Index — FaceFind AI{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-2">
+  <div>
+    <h1 class="h3 fw-bold mb-1">Face Embeddings &amp; FAISS Vector Index</h1>
+    <p class="text-muted small mb-0">
+      ArcFace model: <code>{{ active_model_name }}</code> &bull;
+      Version: <code>{{ active_model_version }}</code> &bull;
+      Vector Storage: <code>{{ embedding_backend }}</code>
+    </p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <form method="post" action="{% url 'indexing:generate_pending' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-primary">Generate Pending Embeddings</button>
+    </form>
+    <form method="post" action="{% url 'indexing:synchronize' %}">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-success">Synchronize FAISS Index</button>
+    </form>
+    <form method="post" action="{% url 'indexing:rebuild' %}" onsubmit="return confirm('Rebuild the entire FAISS index for {{ active_model_version }}?');">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-outline-danger">Rebuild Index</button>
+    </form>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Total Detected Faces</div>
+      <div class="stat-value">{{ stats.total_detected_faces }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Generated Embeddings</div>
+      <div class="stat-value text-primary">{{ stats.total_generated_embeddings }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Embeddings Pending</div>
+      <div class="stat-value text-warning">{{ stats.embeddings_pending }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Failed Embeddings</div>
+      <div class="stat-value text-danger">{{ stats.failed_embeddings }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Indexed Embeddings</div>
+      <div class="stat-value text-success">{{ stats.indexed_embeddings }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Total Vectors in FAISS</div>
+      <div class="stat-value">{{ stats.total_vectors_in_faiss }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Index Model Version</div>
+      <div class="fw-bold fs-6 mt-1"><code>{{ stats.index_model_version }}</code></div>
+      <span class="badge text-bg-secondary mt-1">{{ stats.index_status }}</span>
+    </div>
+  </div>
+  <div class="col-6 col-md-3">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Last Index Sync</div>
+      <div class="fw-semibold mt-1">
+        {% if stats.last_synced_at %}
+          {{ stats.last_synced_at|date:"Y-m-d H:i:s" }} UTC
+        {% else %}
+          Never synchronized
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-3">
+  <div class="card-body">
+    <h5 class="card-title">Model-Version-Specific FAISS Indexes</h5>
+    {% if index_states %}
+      <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+          <thead>
+            <tr>
+              <th>Model Version</th>
+              <th>Model Name</th>
+              <th>Index Type</th>
+              <th>Vectors</th>
+              <th>Status</th>
+              <th>Last Synced</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for state in index_states %}
+              <tr>
+                <td><code>{{ state.model_version }}</code></td>
+                <td>{{ state.model_name }}</td>
+                <td>{{ state.index_type }} ({{ state.dimension }}-D)</td>
+                <td>{{ state.vector_count }}</td>
+                <td><span class="badge text-bg-secondary">{{ state.get_status_display }}</span></td>
+                <td>{{ state.last_synced_at|date:"Y-m-d H:i:s"|default:"-" }}</td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <p class="text-muted small mb-0">No FAISS indexes built yet. Generate embeddings and click Synchronize FAISS Index.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

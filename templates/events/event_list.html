@@ -1,0 +1,185 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard — Events — FaceFind AI{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h1 class="h3 fw-bold mb-0">Organizer Dashboard</h1>
+    <p class="text-secondary-muted small mb-0">Manage events, share gallery links, and monitor AI indexing &amp; matching.</p>
+  </div>
+  <a href="{% url 'events:create' %}" class="btn btn-primary">+ Create Event</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-secondary-muted small">Total Events</div>
+      <div class="stat-value">{{ total_events_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-secondary-muted small">Active Events</div>
+      <div class="stat-value" style="color: var(--ff-cyan-primary);">{{ active_events_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-secondary-muted small">Total Photos</div>
+      <div class="stat-value">{{ total_photos_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-secondary-muted small">Processed</div>
+      <div class="stat-value text-success">{{ processed_photos_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-secondary-muted small">Detected Faces</div>
+      <div class="stat-value">{{ total_faces_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-secondary-muted small">Face Matches</div>
+      <div class="stat-value">{{ total_matches_count }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="card p-3 mb-4">
+  <form method="get" class="row g-2 align-items-center">
+    <div class="col-md-6">
+      <input type="search" name="q" value="{{ query }}" class="form-control" placeholder="Search by event name, location, or slug...">
+    </div>
+    <div class="col-md-4">
+      <select name="status" class="form-select">
+        <option value="">All Statuses</option>
+        {% for val, label in status_choices %}
+          <option value="{{ val }}" {% if status_filter == val %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <div class="col-md-2 d-grid">
+      <button type="submit" class="btn btn-outline-primary">Filter</button>
+    </div>
+  </form>
+</div>
+
+{% if events %}
+  <div class="row g-3 mb-4">
+    {% for event in events %}
+      <div class="col-md-6 col-xl-4">
+        <div class="card card-hover h-100 p-3">
+          <div class="card-body d-flex flex-column">
+            <div class="d-flex justify-content-between align-items-start mb-2">
+              <span class="badge {% if event.status == 'active' %}text-bg-success{% elif event.status == 'draft' %}text-bg-warning{% else %}text-bg-secondary{% endif %}">
+                {{ event.get_status_display }}
+              </span>
+              <small class="text-secondary-muted">{{ event.event_date }}</small>
+            </div>
+            <h5 class="card-title mb-1">
+              <a href="{% url 'events:detail' event.pk %}" class="text-decoration-none" style="color: var(--ff-navy-primary);">{{ event.name }}</a>
+            </h5>
+            <p class="text-secondary-muted small mb-2">{{ event.location|default:"Location not specified" }}</p>
+
+            <div class="small text-secondary-muted mb-3">
+              <div>Access: <strong>{{ event.get_access_mode_display }}</strong></div>
+              <div>Photos: <strong>{{ event.processed_photos }}/{{ event.total_photos }}</strong> &bull; Faces: <strong>{{ event.total_faces }}</strong></div>
+            </div>
+
+            <div class="ff-share-box p-2 mb-3 small">
+              <div class="d-flex justify-content-between align-items-center gap-2">
+                <a href="{{ event.share_url }}" target="_blank" rel="noopener noreferrer" class="ff-share-anchor text-truncate">
+                  Open Event Gallery
+                </a>
+                <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" data-copy-value="{{ event.share_url }}" data-copy-label="Event Link">
+                  Copy Link
+                </button>
+              </div>
+            </div>
+
+            <div class="mt-auto d-flex gap-2">
+              <a href="{% url 'photos:event_dashboard' event.pk %}" class="btn btn-sm btn-primary">Photos</a>
+              <a href="{% url 'events:detail' event.pk %}" class="btn btn-sm btn-outline-primary flex-grow-1">Manage &amp; Share</a>
+              <a href="{% url 'events:edit' event.pk %}" class="btn btn-sm btn-outline-secondary">Edit</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+
+  {% if is_paginated %}
+    <nav class="mb-4" aria-label="Event pagination">
+      <ul class="pagination justify-content-center">
+        {% if page_obj.has_previous %}
+          <li class="page-item">
+            <a class="page-link" href="?q={{ query|urlencode }}&status={{ status_filter|urlencode }}&page={{ page_obj.previous_page_number }}">Previous</a>
+          </li>
+        {% endif %}
+        <li class="page-item disabled">
+          <span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+        </li>
+        {% if page_obj.has_next %}
+          <li class="page-item">
+            <a class="page-link" href="?q={{ query|urlencode }}&status={{ status_filter|urlencode }}&page={{ page_obj.next_page_number }}">Next</a>
+          </li>
+        {% endif %}
+      </ul>
+    </nav>
+  {% endif %}
+{% else %}
+  <div class="card p-5 text-center mb-4">
+    <h5 class="mb-2">No events found</h5>
+    <p class="text-secondary-muted mb-3">Create your first event to configure gallery access and prepare photo indexing.</p>
+    <div>
+      <a href="{% url 'events:create' %}" class="btn btn-primary">Create Event</a>
+    </div>
+  </div>
+{% endif %}
+
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card p-3 h-100">
+      <div class="card-body">
+        <h5 class="card-title fw-bold">Recent Upload Batches</h5>
+        {% if recent_batches %}
+          <ul class="list-group list-group-flush small">
+            {% for batch in recent_batches %}
+              <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                <span><strong>{{ batch.event.name }}</strong> &mdash; {{ batch.processed_files }}/{{ batch.total_files }} files</span>
+                <span class="badge text-bg-secondary">{{ batch.get_status_display }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-secondary-muted small mb-0">No upload batches yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card p-3 h-100">
+      <div class="card-body">
+        <h5 class="card-title fw-bold">Recent Security &amp; Search Activity</h5>
+        {% if recent_audits %}
+          <ul class="list-group list-group-flush small">
+            {% for audit in recent_audits %}
+              <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                <span>{{ audit.get_action_display }}</span>
+                <span class="text-secondary-muted">{{ audit.created_at|date:"Y-m-d H:i" }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-secondary-muted small mb-0">No recent activity logged.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

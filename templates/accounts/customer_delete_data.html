@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+
+{% block title %}Delete My Biometric & Search Data — FaceFind AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center py-4">
+  <div class="col-md-8 col-lg-6">
+    <div class="card border-danger-subtle p-4">
+      <div class="card-body">
+        <h2 class="h4 fw-bold text-danger mb-2">Delete Search History &amp; Biometric Data</h2>
+        <p class="text-muted small">
+          You currently have <strong>{{ search_count }}</strong> face search record(s).
+          Temporary selfies are automatically deleted after processing, and this action permanently removes
+          all search history, match records, and any remaining temporary selfie files.
+        </p>
+        <form method="post">
+          {% csrf_token %}
+          {% if not user.is_event_admin %}
+            <div class="form-check mb-3">
+              <input class="form-check-input" type="checkbox" name="delete_account" value="1" id="id_delete_account">
+              <label class="form-check-label small" for="id_delete_account">
+                Also deactivate my customer account after deleting my search data
+              </label>
+            </div>
+          {% endif %}
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-danger">Delete My Search Data</button>
+            <a href="{% url 'search:customer_dashboard' %}" class="btn btn-outline-secondary">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

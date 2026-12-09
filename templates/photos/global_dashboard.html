@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+
+{% block title %}Photos Overview — FaceFind AI{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+  <div>
+    <h1 class="h3 fw-bold mb-0">Private Photo Storage &amp; Processing Overview</h1>
+    <p class="text-muted small mb-0">Deduplicated storage metrics, batch progress, and thumbnail health across your events.</p>
+  </div>
+  <a href="{% url 'events:list' %}" class="btn btn-outline-primary">View All Events</a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Total Event Photos</div>
+      <div class="stat-value">{{ total_event_photos }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Unique Originals</div>
+      <div class="stat-value text-primary">{{ unique_photos_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Duplicates Detected</div>
+      <div class="stat-value text-info">{{ duplicate_files_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Processed OK</div>
+      <div class="stat-value text-success">{{ processed_success_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Pending Queue</div>
+      <div class="stat-value text-warning">{{ pending_items_count }}</div>
+    </div>
+  </div>
+  <div class="col-6 col-md-4 col-lg-2">
+    <div class="card stat-card p-3">
+      <div class="text-muted small">Failed Files</div>
+      <div class="stat-value text-danger">{{ failed_items_count }}</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-lg-5">
+    <div class="card p-3 mb-4">
+      <div class="card-body">
+        <h5 class="card-title">Thumbnail Pipeline Status</h5>
+        <div class="d-flex justify-content-between small py-1 border-bottom">
+          <span>Completed (300x300 WebP)</span>
+          <span class="badge text-bg-success">{{ thumb_counts.completed|default:0 }}</span>
+        </div>
+        <div class="d-flex justify-content-between small py-1 border-bottom">
+          <span>Pending / Processing</span>
+          <span class="badge text-bg-warning">{{ thumb_counts.pending|default:0 }}</span>
+        </div>
+        <div class="d-flex justify-content-between small py-1">
+          <span>Failed</span>
+          <span class="badge text-bg-danger">{{ thumb_counts.failed|default:0 }}</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card p-3">
+      <div class="card-body">
+        <h5 class="card-title">Event Photo Counts</h5>
+        {% if events %}
+          <ul class="list-group list-group-flush">
+            {% for event in events %}
+              <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                <div>
+                  <a href="{% url 'photos:event_dashboard' event.pk %}" class="fw-semibold text-decoration-none">{{ event.name }}</a>
+                  <div class="small text-muted">{{ event.event_date }}</div>
+                </div>
+                <a href="{% url 'photos:event_dashboard' event.pk %}" class="btn btn-sm btn-outline-primary">
+                  {{ event.link_count }} photos
+                </a>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted small mb-0">No events yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card p-3">
+      <div class="card-body">
+        <h5 class="card-title">Recent Upload Batches</h5>
+        {% if recent_batches %}
+          <div class="table-responsive">
+            <table class="table table-sm align-middle mb-0">
+              <thead>
+                <tr>
+                  <th>Event</th>
+                  <th>Source</th>
+                  <th>Status</th>
+                  <th>Files</th>
+                  <th>Unique</th>
+                  <th>Dupes</th>
+                  <th>Failed</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for batch in recent_batches %}
+                  <tr>
+                    <td>
+                      <a href="{% url 'photos:event_dashboard' batch.event_id %}" class="text-decoration-none">{{ batch.event.name }}</a>
+                    </td>
+                    <td>{{ batch.get_source_type_display }}</td>
+                    <td><span class="badge text-bg-secondary">{{ batch.get_status_display }}</span></td>
+                    <td>{{ batch.processed_files }}/{{ batch.total_files }}</td>
+                    <td>{{ batch.unique_photos_added }}</td>
+                    <td>{{ batch.duplicate_files_count }}</td>
+                    <td class="{% if batch.failed_files_count %}text-danger fw-bold{% endif %}">{{ batch.failed_files_count }}</td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="text-muted small mb-0">No bulk upload batches recorded yet.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

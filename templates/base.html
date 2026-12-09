@@ -1,0 +1,145 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}FaceFind AI — Find every moment. Just upload your face.{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="{% static 'css/app.css' %}" rel="stylesheet">
+</head>
+<body>
+  {% include "components/animated_bg.html" %}
+
+  <div class="ff-app-shell">
+    <nav class="navbar navbar-expand-lg navbar-dark ff-navbar sticky-top">
+      <div class="container-fluid px-3 px-lg-4">
+        <div class="d-flex align-items-center gap-2">
+          {% if is_admin_shell %}
+            <button class="btn btn-outline-light btn-sm d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#adminSidebarDrawer" aria-controls="adminSidebarDrawer">
+              Menu
+            </button>
+          {% endif %}
+          <a class="navbar-brand py-1" href="{% url 'core:home' %}">
+            {% include "components/brand_logo.html" with show_tagline=False %}
+          </a>
+        </div>
+
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+          <span class="navbar-toggler-icon"></span>
+        </button>
+
+        <div class="collapse navbar-collapse" id="mainNav">
+          <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3">
+            {% if not is_admin_shell %}
+              <li class="nav-item">
+                <a class="nav-link" href="{% url 'search:selfie_search' %}">Find Photos</a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" href="{% url 'search:customer_dashboard' %}">My Gallery</a>
+              </li>
+            {% endif %}
+          </ul>
+
+          <ul class="navbar-nav ms-auto align-items-lg-center gap-2">
+            {% if user.is_authenticated %}
+              {% if user.is_event_admin %}
+                <li class="nav-item">
+                  <a class="nav-link" style="color: var(--ff-cyan-light);" href="{% url 'events:list' %}">Admin Console</a>
+                </li>
+                <li class="nav-item">
+                  <a class="nav-link" href="{% url 'accounts:profile' %}">{{ user.username }}</a>
+                </li>
+              {% else %}
+                <li class="nav-item">
+                  <a class="nav-link" href="{% url 'accounts:customer_delete_data' %}">Privacy &amp; Data</a>
+                </li>
+              {% endif %}
+              <li class="nav-item">
+                <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
+                  {% csrf_token %}
+                  <button type="submit" class="btn btn-outline-light btn-sm">Sign Out</button>
+                </form>
+              </li>
+            {% else %}
+              <li class="nav-item">
+                <a class="btn btn-outline-light btn-sm" href="{% url 'accounts:customer_login' %}">Customer Sign In</a>
+              </li>
+              <li class="nav-item">
+                <a class="btn btn-primary btn-sm" href="{% url 'accounts:login' %}">Admin Login</a>
+              </li>
+            {% endif %}
+          </ul>
+        </div>
+      </div>
+    </nav>
+
+    <div class="{% if is_admin_shell %}ff-admin-layout{% endif %}">
+      {% if is_admin_shell %}
+        <!-- Desktop Sidebar -->
+        <aside class="ff-sidebar d-none d-lg-flex flex-column p-3">
+          <div class="small text-uppercase text-secondary fw-semibold mb-2 px-2">Organizer Workspace</div>
+          <nav class="d-flex flex-column gap-1 mb-4">
+            <a href="{% url 'events:list' %}" class="ff-nav-link {% if request.resolver_match.namespace == 'events' and request.resolver_match.url_name != 'create' %}active{% endif %}">Events Dashboard</a>
+            <a href="{% url 'events:create' %}" class="ff-nav-link {% if request.resolver_match.url_name == 'create' %}active{% endif %}">Create Event</a>
+            <a href="{% url 'photos:global_dashboard' %}" class="ff-nav-link {% if request.resolver_match.namespace == 'photos' or request.resolver_match.namespace == 'detection' %}active{% endif %}">Photos &amp; Detection</a>
+            <a href="{% url 'indexing:dashboard' %}" class="ff-nav-link {% if request.resolver_match.namespace == 'indexing' %}active{% endif %}">AI Embeddings &amp; FAISS</a>
+            <a href="{% url 'accounts:profile' %}" class="ff-nav-link {% if request.resolver_match.namespace == 'accounts' %}active{% endif %}">Account &amp; Security</a>
+          </nav>
+          <div class="mt-auto p-3 rounded" style="background: rgba(255,255,255,0.05);">
+            <div class="small fw-semibold text-white">FaceFind AI</div>
+            <div class="small text-secondary">Private storage &bull; Consent enforced</div>
+          </div>
+        </aside>
+
+        <!-- Mobile Offcanvas Sidebar -->
+        <div class="offcanvas offcanvas-start text-bg-dark" style="background-color: var(--ff-navy-primary);" tabindex="-1" id="adminSidebarDrawer" aria-labelledby="adminSidebarLabel">
+          <div class="offcanvas-header border-bottom border-secondary">
+            <h5 class="offcanvas-title" id="adminSidebarLabel">Organizer Menu</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+          </div>
+          <div class="offcanvas-body d-flex flex-column gap-2">
+            <a href="{% url 'events:list' %}" class="btn btn-outline-light text-start">Events Dashboard</a>
+            <a href="{% url 'events:create' %}" class="btn btn-outline-light text-start">Create Event</a>
+            <a href="{% url 'photos:global_dashboard' %}" class="btn btn-outline-light text-start">Photos &amp; Detection</a>
+            <a href="{% url 'indexing:dashboard' %}" class="btn btn-outline-light text-start">AI Embeddings &amp; FAISS</a>
+            <a href="{% url 'accounts:profile' %}" class="btn btn-outline-light text-start">Account &amp; Security</a>
+          </div>
+        </div>
+      {% endif %}
+
+      <main class="{% if is_admin_shell %}ff-main-content py-4 px-3 px-lg-4{% else %}py-4{% endif %}">
+        <div class="{% if is_admin_shell %}container-fluid{% else %}container{% endif %}">
+          {% if messages %}
+            <div class="mb-3">
+              {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                  {{ message }}
+                  <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+          <div id="ff-toast-container" class="mb-3"></div>
+          {% block content %}{% endblock %}
+        </div>
+      </main>
+    </div>
+
+    <footer class="ff-footer py-3 small mt-auto">
+      <div class="container d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><strong>FaceFind AI</strong> &mdash; Find every moment. Just upload your face.</span>
+        <span>Private storage &bull; Explicit biometric consent &bull; Zero public image URLs</span>
+      </div>
+    </footer>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{% static 'js/animated_bg.js' %}"></script>
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

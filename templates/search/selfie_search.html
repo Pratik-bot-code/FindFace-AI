@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Find Your Event Photos — FaceFind AI{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card p-3 p-md-4">
+      <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+          <div>
+            <span class="badge rounded-pill mb-1" style="background: rgba(24, 169, 185, 0.14); color: var(--ff-cyan-primary);">
+              AI Face Search
+            </span>
+            <h1 class="h4 fw-bold mb-1">
+              {% if target_event %}{{ target_event.name }} &mdash; {% endif %}Find Your Event Photos
+            </h1>
+            <p class="text-secondary-muted small mb-0">
+              Upload a clear selfie or capture one with your camera. Selfies are deleted immediately after matching.
+            </p>
+          </div>
+          <a href="{% url 'search:customer_dashboard' %}" class="btn btn-outline-primary btn-sm">My Gallery</a>
+        </div>
+
+        {% if not authorized_events %}
+          <div class="border rounded-3 p-4 text-center bg-light">
+            <h5 class="fw-bold mb-2">No Authorized Event Unlocked Yet</h5>
+            <p class="text-secondary-muted small mb-3">
+              To protect attendee privacy, you must first open an event link shared by your organizer
+              (and enter its passcode if required) before searching.
+            </p>
+            <div class="d-flex flex-wrap justify-content-center gap-2">
+              <a href="{% url 'search:customer_dashboard' %}" class="btn btn-primary">Go to My Gallery</a>
+              <a href="{% url 'accounts:customer_login' %}" class="btn btn-outline-primary">Customer Sign In</a>
+            </div>
+          </div>
+        {% else %}
+          <div class="mb-3 p-3 ff-share-box small">
+            <div class="fw-semibold mb-1">Authorized Event Galleries ({{ authorized_events|length }})</div>
+            <div class="d-flex flex-wrap gap-2">
+              {% for ev in authorized_events %}
+                <a href="{% url 'events:guest_gate' ev.slug %}" class="badge rounded-pill text-bg-light border text-dark text-decoration-none px-3 py-2">
+                  {{ ev.name }} ({{ ev.event_date }})
+                </a>
+              {% endfor %}
+            </div>
+          </div>
+
+          <form id="selfie-search-form" method="post" enctype="multipart/form-data" novalidate>
+            {% csrf_token %}
+            {{ form.camera_data_url }}
+
+            {% if form.non_field_errors %}
+              <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+            {% endif %}
+
+            <div id="selfie-dropzone" class="dropzone-area p-4 text-center mb-3">
+              <p class="fw-semibold mb-1">Drag &amp; drop your selfie here, or click to browse</p>
+              <p class="small text-secondary-muted mb-2">JPG, JPEG, PNG or WEBP &bull; Max {{ max_selfie_mb }} MB</p>
+              <div class="d-flex flex-wrap justify-content-center gap-2">
+                <label for="{{ form.selfie_file.id_for_label }}" class="btn btn-sm btn-outline-primary mb-0">Choose Selfie File</label>
+                <button type="button" id="start-camera-btn" class="btn btn-sm btn-navy">Use Device Camera</button>
+              </div>
+              <div class="d-none">{{ form.selfie_file }}</div>
+            </div>
+
+            <div id="camera-error" class="alert alert-warning small d-none"></div>
+
+            <div id="camera-box" class="border rounded-3 p-3 bg-light text-center mb-3 d-none">
+              <video id="camera-video" autoplay playsinline class="img-fluid rounded mb-2" style="max-height: 300px;"></video>
+              <canvas id="camera-canvas" class="d-none"></canvas>
+              <div class="d-flex justify-content-center gap-2">
+                <button type="button" id="capture-photo-btn" class="btn btn-primary btn-sm">Capture Photo</button>
+                <button type="button" id="stop-camera-btn" class="btn btn-outline-secondary btn-sm">Cancel Camera</button>
+              </div>
+            </div>
+
+            <div id="selfie-preview-container" class="border rounded-3 p-3 bg-light text-center mb-3 d-none">
+              <p class="small fw-semibold mb-2">Selfie Preview</p>
+              <img id="selfie-preview-img" src="" alt="Selfie preview" class="img-fluid rounded mb-2" style="max-height: 260px;">
+              <div>
+                <button type="button" id="replace-selfie-btn" class="btn btn-sm btn-outline-secondary">Remove / Replace Selfie</button>
+              </div>
+            </div>
+
+            <div class="border rounded-3 p-3 bg-light mb-3">
+              <h6 class="fw-bold small mb-1">Biometric Processing &amp; Retention Notice</h6>
+              <p class="small text-secondary-muted mb-2">{{ consent_notice }}</p>
+              <p class="small text-secondary-muted mb-2">
+                Temporary selfies are deleted immediately after matching (or within {{ retention_minutes }} minutes maximum) and are never used to train AI models.
+              </p>
+              <div class="form-check">
+                {{ form.consent_granted }}
+                <label class="form-check-label small fw-semibold" for="{{ form.consent_granted.id_for_label }}">
+                  I explicitly consent to temporary facial feature extraction to find my event photos.
+                </label>
+              </div>
+              {% if form.consent_granted.errors %}
+                <div class="text-danger small mt-1">{{ form.consent_granted.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <div id="selfie-loading-state" class="alert alert-info d-flex align-items-center gap-2 d-none mb-3">
+              <div class="spinner-border spinner-border-sm text-primary" role="status" aria-hidden="true"></div>
+              <span class="small fw-semibold">Scanning your selfie and matching authorized galleries...</span>
+            </div>
+
+            <button id="selfie-submit-btn" type="submit" class="btn btn-primary btn-lg w-100">Search Authorized Photos</button>
+          </form>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'js/selfie_search.js' %}"></script>
+{% endblock %}

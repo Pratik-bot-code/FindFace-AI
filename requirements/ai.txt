@@ -1,0 +1,12 @@
+# AI & Vector Search dependencies (Phase 3: SCRFD Detection, Phase 4: ArcFace + FAISS)
+# IMPORTANT LICENSING NOTE:
+# - insightface Python package & faiss-cpu are MIT-licensed.
+# - InsightFace pre-trained model weights (e.g. buffalo_l / SCRFD / ArcFace packs)
+#   are restricted to NON-COMMERCIAL RESEARCH purposes unless commercially licensed.
+#   Verify model licensing before commercial deployment.
+
+numpy>=1.26,<3.0
+opencv-python-headless>=4.10,<5.0
+insightface>=0.7.3
+onnxruntime>=1.19,<2.0
+faiss-cpu>=1.9,<2.0
