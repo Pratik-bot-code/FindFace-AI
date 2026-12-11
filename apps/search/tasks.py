@@ -7,7 +7,7 @@ from django.db.models import F
 from django.utils import timezone
 
 from .models import FaceSearchRequest
-from .services import cleanup_expired_selfies, create_face_search_request, execute_face_search
+from .requests import create_face_search_request, get_face_search_status  # noqa: F401
 
 logger = logging.getLogger("apps.search")
 
@@ -32,6 +32,8 @@ def create_face_search(
 @shared_task(bind=True, max_retries=2, default_retry_delay=3)
 def process_face_search(self, search_id: str) -> str:
     """Process a customer selfie search asynchronously with retry handling."""
+    from .services import execute_face_search
+
     if not FaceSearchRequest.objects.filter(pk=search_id).exists():
         logger.warning("FaceSearchRequest=%s disappeared before processing", search_id)
         return "missing"
@@ -61,20 +63,9 @@ def process_face_search(self, search_id: str) -> str:
         raise
 
 
-def get_face_search_status(search_req: FaceSearchRequest) -> dict:
-    """Return safe, customer-facing status payload (no raw vectors or internal IDs)."""
-    return {
-        "search_id": str(search_req.id),
-        "status": search_req.status,
-        "status_display": search_req.get_status_display(),
-        "result_count": search_req.result_count,
-        "error_message": search_req.error_message,
-        "created_at": search_req.created_at.isoformat(),
-        "completed_at": search_req.completed_at.isoformat() if search_req.completed_at else None,
-    }
-
-
 @shared_task
 def clean_expired_search_data() -> int:
     """Periodic Celery task deleting expired temporary selfie files."""
+    from .services import cleanup_expired_selfies
+
     return cleanup_expired_selfies()

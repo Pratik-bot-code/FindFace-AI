@@ -1,11 +1,16 @@
 """Database models for Phase 4 ArcFace embeddings and FAISS index state."""
 
+from __future__ import annotations
+
 import io
 import re
+from typing import TYPE_CHECKING
 
-import numpy as np
 from django.conf import settings
 from django.db import models
+
+if TYPE_CHECKING:
+    import numpy as np
 
 from apps.core.models import TimeStampedUUIDModel
 from apps.core.storage import (
@@ -72,6 +77,8 @@ class FaceEmbedding(TimeStampedUUIDModel):
 
     def save_vector(self, vector: np.ndarray) -> None:
         """Persist a validated, normalized float32 embedding outside or inside DB per config."""
+        import numpy as np
+
         arr = np.asarray(vector, dtype=np.float32).reshape(-1)
         if settings.EMBEDDING_STORAGE_BACKEND == "database":
             self.embedding_data = arr.tobytes()
@@ -86,6 +93,8 @@ class FaceEmbedding(TimeStampedUUIDModel):
 
     def load_vector(self) -> np.ndarray:
         """Load the stored float32 embedding as a 1D NumPy array."""
+        import numpy as np
+
         if self.embedding_data:
             arr = np.frombuffer(bytes(self.embedding_data), dtype=np.float32).copy()
             return arr

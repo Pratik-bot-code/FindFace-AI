@@ -1,0 +1,33 @@
+# Virtual environments & caches
+.venv/
+.venv312/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local databases & secrets
+.env
+.env.*
+!.env.example
+db.sqlite3
+db.sqlite3-journal
+*.log
+
+# Heavy AI model weights, FAISS vector store & private user media (hosted on worker/S3)
+models/
+vector_store/
+private_media/
+media/
+staticfiles/
+
+# Worker-only container files & documentation
+Dockerfile.worker
+docker-compose.worker.yml
+docs/

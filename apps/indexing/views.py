@@ -12,8 +12,8 @@ from apps.accounts.mixins import EventAdminRequiredMixin
 from apps.detection.models import DetectedFace
 from apps.events.models import Event
 
-from .faiss_service import FaissIndexService
 from .models import FaceEmbedding, FaissIndexState
+from .stats import get_faiss_index_stats
 from .tasks import (
     generate_embedding_for_face,
     rebuild_faiss_index,
@@ -62,7 +62,7 @@ class IndexingDashboardView(EventAdminRequiredMixin, View):
             is_indexed=True,
         ).count()
 
-        faiss_stats = FaissIndexService().get_stats(model_version=active_version)
+        faiss_stats = get_faiss_index_stats(model_version=active_version)
         index_states = FaissIndexState.objects.all()
 
         context = {

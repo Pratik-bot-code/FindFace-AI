@@ -26,6 +26,7 @@ from apps.core.storage import (
 
 from .embedder import validate_and_normalize_embedding
 from .models import FaceEmbedding, FaissIndexState, _safe_version_slug
+from .stats import get_faiss_index_stats, index_storage_key_for_version
 
 logger = logging.getLogger("apps.indexing")
 
@@ -46,8 +47,7 @@ class FaissIndexService:
 
     @staticmethod
     def index_storage_key(model_version: str) -> str:
-        safe = _safe_version_slug(model_version)
-        return f"indexes/{safe}/index.faiss"
+        return index_storage_key_for_version(model_version)
 
     @staticmethod
     def mapping_storage_key(model_version: str) -> str:
@@ -335,14 +335,4 @@ class FaissIndexService:
 
     def get_stats(self, model_version: str | None = None) -> dict:
         """Return index statistics for a model version."""
-        version = model_version or settings.ARCFACE_MODEL_VERSION
-        state = FaissIndexState.objects.filter(model_version=version).first()
-        idx_exists = vector_file_exists(self.index_storage_key(version))
-        return {
-            "model_version": version,
-            "index_type": state.index_type if state else settings.FAISS_INDEX_TYPE,
-            "vector_count": state.vector_count if state else 0,
-            "status": state.status if state else FaissIndexState.Status.NOT_BUILT,
-            "last_synced_at": state.last_synced_at if state else None,
-            "persisted_on_disk": idx_exists,
-        }
+        return get_faiss_index_stats(model_version=model_version)

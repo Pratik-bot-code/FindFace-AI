@@ -1,7 +1,6 @@
 """Selfie validation, quality checks, ArcFace embedding, and authorized FAISS matching."""
 
 import logging
-from datetime import timedelta
 
 import cv2
 import numpy as np
@@ -9,12 +8,9 @@ from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
-from apps.core.audit import log_audit_event
-from apps.core.models import AuditLog
 from apps.core.storage import (
     delete_private_file,
     open_private_file,
-    save_private_bytes_overwrite,
 )
 from apps.detection.detector import get_face_detector
 from apps.detection.services import decode_oriented_bgr_image
@@ -29,13 +25,11 @@ from apps.indexing.models import FaceEmbedding
 from apps.photos.models import EventPhoto
 from apps.photos.validators import ImageValidationError, validate_image_bytes
 
+from .exceptions import SelfieValidationError
 from .models import FaceSearchMatch, FaceSearchRequest
+from .requests import create_face_search_request  # noqa: F401
 
 logger = logging.getLogger("apps.search")
-
-
-class SelfieValidationError(Exception):
-    """Raised when a customer selfie fails image, face count, or quality validation."""
 
 
 def validate_and_extract_selfie_embedding(
@@ -110,70 +104,6 @@ def validate_and_extract_selfie_embedding(
         return validate_and_normalize_embedding(raw_vec)
     except InvalidEmbeddingError as exc:
         raise SelfieValidationError(f"Could not extract a valid facial signature: {exc}") from exc
-
-
-def create_face_search_request(
-    request,
-    raw_selfie_bytes: bytes,
-    authorized_events: list[Event],
-    consent_granted: bool,
-) -> FaceSearchRequest:
-    """Create a FaceSearchRequest, stage temp selfie privately, and record consent audit log."""
-    if not consent_granted:
-        raise SelfieValidationError(
-            "Explicit biometric consent is required before processing your selfie."
-        )
-    if not authorized_events:
-        raise SelfieValidationError(
-            "You do not have access to any searchable events yet."
-        )
-    if not raw_selfie_bytes:
-        raise SelfieValidationError("Please upload or capture a selfie image.")
-    if len(raw_selfie_bytes) > settings.SELFIE_MAX_UPLOAD_BYTES:
-        raise SelfieValidationError(
-            f"Selfie exceeds maximum allowed size of {settings.SELFIE_MAX_UPLOAD_MB} MB."
-        )
-
-    if not request.session.session_key:
-        request.session.save()
-    session_key = request.session.session_key or ""
-    now = timezone.now()
-    expires_at = now + timedelta(minutes=int(settings.SELFIE_RETENTION_MINUTES))
-    event_ids = [str(ev.id) for ev in authorized_events]
-
-    search_req = FaceSearchRequest.objects.create(
-        user=request.user if request.user.is_authenticated else None,
-        session_key=session_key,
-        authorized_event_ids=event_ids,
-        status=FaceSearchRequest.Status.PENDING,
-        consent_granted=True,
-        consent_timestamp=now,
-        expires_at=expires_at,
-        model_name=settings.ARCFACE_MODEL_NAME,
-        model_version=settings.ARCFACE_MODEL_VERSION,
-        similarity_threshold=float(settings.FACE_SEARCH_SIMILARITY_THRESHOLD),
-    )
-
-    temp_key = f"temp_selfies/{search_req.id}.bin"
-    save_private_bytes_overwrite(temp_key, raw_selfie_bytes)
-    search_req.temp_selfie_key = temp_key
-    search_req.save(update_fields=["temp_selfie_key", "updated_at"])
-
-    log_audit_event(
-        request,
-        AuditLog.Action.BIOMETRIC_CONSENT,
-        target_type="FaceSearchRequest",
-        target_id=str(search_req.id),
-        metadata={"event_count": len(event_ids)},
-    )
-    log_audit_event(
-        request,
-        AuditLog.Action.SELFIE_SEARCH,
-        target_type="FaceSearchRequest",
-        target_id=str(search_req.id),
-        metadata={"model_version": search_req.model_version},
-    )
-    return search_req
 
 
 def _cleanup_temp_selfie(search_req: FaceSearchRequest) -> None:

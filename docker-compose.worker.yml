@@ -1,0 +1,36 @@
+services:
+  ai-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    env_file:
+      - .env
+    environment:
+      DJANGO_ENV: production
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DEPLOYMENT_ROLE: worker
+      INSIGHTFACE_MODEL_ROOT: /app/models/insightface
+      VECTOR_STORE_ROOT: /app/vector_store
+    volumes:
+      - ./models:/app/models
+      - vector_store_data:/app/vector_store
+    restart: unless-stopped
+
+  ai-beat:
+    build:
+      context: .
+      dockerfile: Dockerfile.worker
+    env_file:
+      - .env
+    environment:
+      DJANGO_ENV: production
+      DJANGO_SETTINGS_MODULE: config.settings.prod
+      DEPLOYMENT_ROLE: worker
+    command: ["celery", "-A", "config", "beat", "-l", "info"]
+    volumes:
+      - ./models:/app/models
+      - vector_store_data:/app/vector_store
+    restart: unless-stopped
+
+volumes:
+  vector_store_data:

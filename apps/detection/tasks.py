@@ -8,14 +8,14 @@ from django.utils import timezone
 
 from apps.photos.models import Photo, UploadBatch, UploadItem
 
-from .services import run_face_detection_for_photo
-
 logger = logging.getLogger("apps.detection")
 
 
 @shared_task(bind=True, max_retries=3, default_retry_delay=5)
 def detect_faces_for_photo(self, photo_id: str, force: bool = False) -> str:
     """Detect all faces in a Photo asynchronously with idempotency and retries."""
+    from .services import run_face_detection_for_photo
+
     photo = Photo.objects.filter(pk=photo_id).first()
     if not photo:
         logger.warning("Photo=%s not found for face detection", photo_id)

@@ -11,7 +11,7 @@ from django.views import View
 from apps.events.permissions import EventOwnershipMixin
 from apps.photos.models import EventPhoto, Photo
 
-from .services import render_annotated_preview_bytes
+from .preview import render_annotated_preview_bytes
 from .tasks import detect_faces_for_photo, retry_failed_detection
 
 logger = logging.getLogger("apps.detection")

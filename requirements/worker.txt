@@ -1,0 +1,3 @@
+# Full worker and local-AI development requirements (base web + AI/FAISS stack)
+-r base.txt
+-r ai.txt

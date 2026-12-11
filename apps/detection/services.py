@@ -20,6 +20,7 @@ from apps.photos.validators import ImageValidationError
 
 from .detector import get_face_detector
 from .models import DetectedFace
+from .preview import render_annotated_preview_bytes  # noqa: F401
 
 logger = logging.getLogger("apps.detection")
 
@@ -231,43 +232,6 @@ def run_face_detection_for_photo(
         )
         logger.exception("Face detection error for photo_id=%s", photo.id)
         raise
-
-
-def render_annotated_preview_bytes(photo: Photo) -> bytes:
-    """Render an in-memory annotated JPEG preview with bounding boxes around detected faces."""
-    with open_private_file(photo.storage_key) as handle:
-        raw_bytes = handle.read()
-
-    bgr_image, width, height = decode_oriented_bgr_image(raw_bytes)
-    faces = list(photo.detected_faces.order_by("face_number"))
-    line_thickness = max(2, int(round(max(width, height) / 400)))
-    font_scale = max(0.5, min(1.2, max(width, height) / 1400))
-
-    for face in faces:
-        cv2.rectangle(
-            bgr_image,
-            (face.x1, face.y1),
-            (face.x2, face.y2),
-            (34, 197, 94),
-            line_thickness,
-        )
-        label = f"#{face.face_number} ({face.confidence:.2f})"
-        label_y = max(20, face.y1 - 8)
-        cv2.putText(
-            bgr_image,
-            label,
-            (face.x1, label_y),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            font_scale,
-            (34, 197, 94),
-            max(1, line_thickness - 1),
-            cv2.LINE_AA,
-        )
-
-    ok, encoded = cv2.imencode(".jpg", bgr_image, [int(cv2.IMWRITE_JPEG_QUALITY), 88])
-    if not ok:
-        raise RuntimeError("Failed to encode annotated preview image.")
-    return encoded.tobytes()
 
 
 def recover_stale_detections(stale_minutes: int | None = None) -> int:

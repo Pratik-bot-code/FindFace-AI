@@ -150,6 +150,12 @@ STATIC_URL = "/static/"
 STATICFILES_DIRS = [BASE_DIR / "static"]
 STATIC_ROOT = BASE_DIR / "staticfiles"
 
+# Deployment role: "all" (local), "web" (Vercel), "worker" (AI Celery worker)
+_default_role = "web" if os.getenv("VERCEL") in {"1", "true", "True"} else "all"
+DEPLOYMENT_ROLE = os.getenv("DEPLOYMENT_ROLE", _default_role).strip().lower()
+AI_WORKER_HEALTH_URL = os.getenv("AI_WORKER_HEALTH_URL", "").strip()
+AI_WORKER_SHARED_SECRET = os.getenv("AI_WORKER_SHARED_SECRET", "").strip()
+
 # Private Storage & Vector Store Paths (isolated from public URLs)
 STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "local").strip().lower()
 PRIVATE_MEDIA_ROOT = Path(os.getenv("PRIVATE_MEDIA_ROOT", str(BASE_DIR / "private_media")))
@@ -252,6 +258,14 @@ CELERY_TIMEZONE = TIME_ZONE
 CELERY_TASK_TRACK_STARTED = True
 CELERY_TASK_ACKS_LATE = True
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+if CELERY_BROKER_URL.startswith("rediss://") and "ssl_cert_reqs=" not in CELERY_BROKER_URL:
+    import ssl
+
+    CELERY_BROKER_USE_SSL = {"ssl_cert_reqs": ssl.CERT_REQUIRED}
+if CELERY_RESULT_BACKEND.startswith("rediss://") and "ssl_cert_reqs=" not in CELERY_RESULT_BACKEND:
+    import ssl
+
+    CELERY_REDIS_BACKEND_USE_SSL = {"ssl_cert_reqs": ssl.CERT_REQUIRED}
 
 # Session security hardening
 SESSION_COOKIE_HTTPONLY = True

@@ -9,9 +9,7 @@ from django.db.models import F
 from apps.detection.models import DetectedFace
 from apps.photos.models import UploadBatch, UploadItem
 
-from .faiss_service import FaissIndexService
 from .models import FaceEmbedding
-from .services import generate_embedding_for_detected_face
 
 logger = logging.getLogger("apps.indexing")
 
@@ -25,6 +23,8 @@ def generate_embedding_for_face(
     model_version: str | None = None,
 ) -> str:
     """Generate and persist a normalized 512-D embedding for one DetectedFace."""
+    from .services import generate_embedding_for_detected_face
+
     if not DetectedFace.objects.filter(pk=face_id).exists():
         logger.warning("DetectedFace=%s not found for embedding generation", face_id)
         return "missing"
@@ -118,6 +118,8 @@ def generate_embeddings_for_batch(
 @shared_task
 def synchronize_faiss_index(model_version: str | None = None) -> dict:
     """Incrementally add all unindexed completed embeddings to the FAISS index."""
+    from .faiss_service import FaissIndexService
+
     service = FaissIndexService()
     return service.synchronize_incremental(model_version=model_version)
 
@@ -125,5 +127,7 @@ def synchronize_faiss_index(model_version: str | None = None) -> dict:
 @shared_task
 def rebuild_faiss_index(model_version: str | None = None) -> dict:
     """Rebuild the FAISS index cleanly from stored embeddings for a model version."""
+    from .faiss_service import FaissIndexService
+
     service = FaissIndexService()
     return service.rebuild_index(model_version=model_version)

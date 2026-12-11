@@ -27,9 +27,9 @@ from apps.events.permissions import (
 )
 from apps.photos.validators import sanitize_filename
 
+from .exceptions import SelfieValidationError
 from .forms import SelfieSearchForm
 from .models import FaceSearchMatch, FaceSearchRequest
-from .services import SelfieValidationError
 from .tasks import create_face_search, get_face_search_status
 
 logger = logging.getLogger("apps.search")
