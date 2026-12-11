@@ -1,19 +1,28 @@
 """Production Django settings."""
 
 import os
+import sys
 
 from django.core.exceptions import ImproperlyConfigured
+from django.core.management.utils import get_random_secret_key
 
 from .base import *  # noqa: F403
 from .base import DATABASES, env_bool, env_list
 
 DEBUG = False
 
+_is_collectstatic = any(arg == "collectstatic" for arg in sys.argv)
+
 if not SECRET_KEY or len(SECRET_KEY) < 32:  # noqa: F405
-    raise ImproperlyConfigured(
-        "DJANGO_SECRET_KEY (or SECRET_KEY) must be set to a secure random string "
-        "(>= 32 chars) in production."
-    )
+    if _is_collectstatic:
+        # Allow `manage.py collectstatic` during container/Vercel build before runtime
+        # secrets are injected; runtime WSGI/ASGI still strictly requires DJANGO_SECRET_KEY.
+        SECRET_KEY = get_random_secret_key()
+    else:
+        raise ImproperlyConfigured(
+            "DJANGO_SECRET_KEY (or SECRET_KEY) must be set to a secure random string "
+            "(>= 32 chars) in production."
+        )
 
 if DATABASES["default"]["ENGINE"] != "django.db.backends.postgresql":
     raise ImproperlyConfigured("Production requires PostgreSQL database configuration.")
@@ -49,6 +58,9 @@ SECURE_HSTS_PRELOAD = True
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
     "staticfiles": {
         "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
     },
