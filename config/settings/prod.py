@@ -7,7 +7,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.core.management.utils import get_random_secret_key
 
 from .base import *  # noqa: F403
-from .base import DATABASES, env_bool, env_list
+from .base import BASE_DIR, DATABASES, env_bool, env_list
 
 DEBUG = False
 
