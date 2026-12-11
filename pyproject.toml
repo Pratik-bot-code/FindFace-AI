@@ -1,3 +1,71 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "facefind-ai"
+version = "1.0.0"
+description = "AI-powered event photography face search platform"
+readme = "README.md"
+requires-python = ">=3.11,<3.15"
+
+dependencies = [
+    "Django>=5.1,<6.0",
+    "gunicorn>=23.0,<24.0",
+    "whitenoise>=6.8,<7.0",
+    "python-dotenv>=1.0,<2.0",
+    "psycopg[binary]>=3.2,<4.0",
+    "Pillow>=11.0,<12.0",
+    "django-storages>=1.14,<2.0",
+    "boto3>=1.35,<2.0",
+    "numpy>=1.26,<3.0",
+    "opencv-python-headless>=4.10,<5.0",
+    "insightface>=0.7.3",
+    "onnxruntime>=1.19,<2.0",
+    "faiss-cpu>=1.9,<2.0",
+    "celery>=5.4,<6.0",
+    "redis>=5.2,<6.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3,<9.0",
+    "pytest-django>=4.9,<5.0",
+    "ruff>=0.8,<1.0",
+    "coverage>=7.6,<8.0",
+]
+
+[tool.setuptools]
+py-modules = []
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = [
+    "apps",
+    "apps.*",
+    "config",
+    "config.*",
+]
+exclude = [
+    "models",
+    "models.*",
+    "vector_store",
+    "vector_store.*",
+    "static",
+    "static.*",
+    "templates",
+    "templates.*",
+    "staticfiles",
+    "staticfiles.*",
+    "private_media",
+    "private_media.*",
+    "venv",
+    "venv.*",
+    ".venv",
+    ".venv.*",
+]
+namespaces = false
+
 [tool.pytest.ini_options]
 DJANGO_SETTINGS_MODULE = "config.settings.test"
 python_files = ["tests.py", "test_*.py", "*_tests.py"]
